@@ -1,0 +1,12 @@
+# 依赖与构建产物
+node_modules/
+.pnpm-store/
+dist/
+coverage/
+.screenshots/
+
+# 本地环境与系统文件
+*.local
+.env
+.env.*
+.DS_Store
