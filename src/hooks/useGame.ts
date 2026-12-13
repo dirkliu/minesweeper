@@ -46,7 +46,16 @@ function gameReducer(state: GameState, action: GameAction): GameState {
   }
 }
 
+function createGameId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `game-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
+
 export interface GameController {
+  /** 本局唯一标识，用于服务端成绩幂等提交。 */
+  gameId: string
   state: GameState
   settings: Settings
   bestTimes: BestTimes
@@ -65,6 +74,7 @@ export interface GameController {
 /** 游戏编排：纯函数引擎 + 计时 + 设置/成绩持久化。 */
 export function useGame(rng: Rng = defaultRng): GameController {
   const [initialSettings] = useState<Settings>(loadSettings)
+  const [gameId, setGameId] = useState<string>(() => createGameId())
   const [settings, setSettings] = useState<Settings>(initialSettings)
   const [bestTimes, setBestTimes] = useState<BestTimes>(loadBestTimes)
   const [state, dispatch] = useReducer(gameReducer, initialSettings, (initial) =>
@@ -110,6 +120,7 @@ export function useGame(rng: Rng = defaultRng): GameController {
       setResultDismissed(false)
       setIsNewRecord(false)
       recordedStateRef.current = null
+      setGameId(createGameId())
     },
     [settings.custom],
   )
@@ -127,6 +138,7 @@ export function useGame(rng: Rng = defaultRng): GameController {
       setResultDismissed(false)
       setIsNewRecord(false)
       recordedStateRef.current = null
+      setGameId(createGameId())
       return true
     },
     [],
@@ -137,6 +149,7 @@ export function useGame(rng: Rng = defaultRng): GameController {
     setResultDismissed(false)
     setIsNewRecord(false)
     recordedStateRef.current = null
+    setGameId(createGameId())
   }, [state.config])
 
   const reveal = useCallback(
@@ -167,6 +180,7 @@ export function useGame(rng: Rng = defaultRng): GameController {
   }, [settings.difficulty])
 
   return {
+    gameId,
     state,
     settings,
     bestTimes,

@@ -34,6 +34,9 @@
 
 ### 2.2 不纳入范围（Out of Scope）
 
+> v1 范围；账号、个人历史与全服排行榜已在 v2 由
+> [002-accounts-history-leaderboard](../002-accounts-history-leaderboard/spec.md) 扩展。
+
 - 联机对战、排行榜、账号体系。
 - 音效与背景音乐。
 - 六边形棋盘、无尽模式等扩展玩法。

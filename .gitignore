@@ -3,10 +3,13 @@ node_modules/
 .pnpm-store/
 dist/
 coverage/
+coverage-server/
 .screenshots/
+data/
 
 # 本地环境与系统文件
 *.local
 .env
 .env.*
+!.env.example
 .DS_Store

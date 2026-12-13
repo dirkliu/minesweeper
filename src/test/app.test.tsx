@@ -1,10 +1,10 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import App from '../components/App'
 import { createGameState, revealCell } from '../game/board'
 import { PRESET_CONFIGS } from '../game/config'
 import { createSeededRng } from '../game/random'
 import { STORAGE_KEYS } from '../storage'
+import { renderApp } from './renderApp'
 
 const CELL_NAME = /^第 \d+ 行第 \d+ 列/
 
@@ -25,11 +25,12 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('初始界面', () => {
   it('默认展示初级 9×9 棋盘与初始计数', () => {
-    render(<App />)
+    renderApp()
     expect(getCells()).toHaveLength(81)
     expect(getMetric(/剩余雷数 10/)).toBeInTheDocument()
     expect(getMetric(/用时 0 秒/)).toBeInTheDocument()
@@ -41,8 +42,8 @@ describe('初始界面', () => {
   })
 
   it('渲染页头、玩法与最佳成绩区块', () => {
-    render(<App />)
-    expect(screen.getByRole('heading', { name: '扫雷' })).toBeInTheDocument()
+    renderApp()
+    expect(screen.getByRole('link', { name: '扫雷首页' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '最佳成绩' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '玩法' })).toBeInTheDocument()
   })
@@ -51,7 +52,7 @@ describe('初始界面', () => {
 describe('基础交互', () => {
   it('点击格子翻开并在 2 秒后更新计时', () => {
     vi.useFakeTimers()
-    render(<App />)
+    renderApp()
     const cells = getCells()
     fireEvent.click(cells[40]!, { detail: 1 })
 
@@ -64,7 +65,7 @@ describe('基础交互', () => {
   })
 
   it('右键循环 旗帜 → 问号 → 未翻开，并实时更新剩余雷数', () => {
-    render(<App />)
+    renderApp()
     const cells = getCells()
     const cell = cells[0]!
 
@@ -82,7 +83,7 @@ describe('基础交互', () => {
   })
 
   it('重新开始会复位棋盘与计数', () => {
-    render(<App />)
+    renderApp()
     fireEvent.contextMenu(getCells()[0]!)
     expect(getMetric(/剩余雷数 9/)).toBeInTheDocument()
 
@@ -93,7 +94,7 @@ describe('基础交互', () => {
   })
 
   it('切换中级会立即生成 16×16 新局并持久化设置', () => {
-    render(<App />)
+    renderApp()
     fireEvent.click(screen.getByRole('button', { name: /^中级/ }))
     expect(getCells()).toHaveLength(256)
     expect(getMetric(/剩余雷数 40/)).toBeInTheDocument()
@@ -105,7 +106,7 @@ describe('基础交互', () => {
   })
 
   it('标记模式下轻点未翻开格会插旗', () => {
-    render(<App />)
+    renderApp()
     fireEvent.click(screen.getByRole('button', { name: '标记' }))
     const cell = getCells()[0]!
     fireEvent.click(cell, { detail: 1 })
@@ -114,7 +115,7 @@ describe('基础交互', () => {
 
   it('触屏长按 450ms 插旗，随后点击被抑制', () => {
     vi.useFakeTimers()
-    render(<App />)
+    renderApp()
     const cell = getCells()[0]!
 
     fireEvent.pointerDown(cell, { pointerType: 'touch', button: 0, clientX: 4, clientY: 4 })
@@ -129,7 +130,7 @@ describe('基础交互', () => {
   })
 
   it('键盘 F 插旗，方向键移动焦点', () => {
-    render(<App />)
+    renderApp()
     const cells = getCells()
     cells[0]!.focus()
     fireEvent.keyDown(cells[0]!, { key: 'f' })
@@ -145,7 +146,7 @@ describe('基础交互', () => {
 
   it('清除当前难度最佳成绩需二次确认', () => {
     window.localStorage.setItem(STORAGE_KEYS.best, JSON.stringify({ beginner: 23 }))
-    render(<App />)
+    renderApp()
     expect(screen.getByText('023')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: '清除当前难度记录' }))
@@ -171,7 +172,7 @@ describe('失败流程', () => {
     const mineIndex = preview.cells.findIndex((cell) => cell.mine)
     expect(mineIndex).toBeGreaterThanOrEqual(0)
 
-    render(<App rng={createSeededRng(seed)} />)
+    renderApp({ rng: createSeededRng(seed) })
     fireEvent.click(getCells()[40]!, { detail: 1 })
     fireEvent.click(getCells()[mineIndex]!, { detail: 1 })
 
@@ -188,7 +189,7 @@ describe('失败流程', () => {
 
 describe('自定义棋盘与胜负', () => {
   it('拦截非法自定义参数', () => {
-    render(<App />)
+    renderApp()
     fireEvent.click(screen.getByRole('button', { name: /^自定义/ }))
     const dialog = screen.getByRole('dialog', { name: '自定义棋盘' })
     const rows = within(dialog).getByLabelText('行数')
@@ -205,7 +206,7 @@ describe('自定义棋盘与胜负', () => {
   })
 
   it('自定义最大雷数棋盘首击即胜利并展示结果浮层', () => {
-    render(<App />)
+    renderApp()
     fireEvent.click(screen.getByRole('button', { name: /^自定义/ }))
     const dialog = screen.getByRole('dialog', { name: '自定义棋盘' })
 
@@ -232,7 +233,7 @@ describe('自定义棋盘与胜负', () => {
   })
 
   it('结果浮层可关闭并保留终局棋盘', () => {
-    render(<App />)
+    renderApp()
     fireEvent.click(screen.getByRole('button', { name: /^自定义/ }))
     const dialog = screen.getByRole('dialog', { name: '自定义棋盘' })
     fireEvent.change(within(dialog).getByLabelText('行数'), { target: { value: '5' } })
@@ -244,5 +245,37 @@ describe('自定义棋盘与胜负', () => {
     fireEvent.click(screen.getByRole('button', { name: '查看棋盘' }))
     expect(screen.queryByRole('dialog', { name: '扫雷成功' })).not.toBeInTheDocument()
     expect(getMetric(/剩余雷数 0/)).toBeInTheDocument()
+  })
+})
+
+
+describe('v2 导航与登录守卫', () => {
+  it('未登录访问历史页会跳转到登录页', async () => {
+    renderApp({ route: '/history' })
+    expect(await screen.findByRole('heading', { name: '欢迎回来' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: '登录表单' })).toBeInTheDocument()
+  })
+
+  it('切换页面不会丢失当前对局', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ difficulty: 'beginner', items: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    )
+
+    renderApp()
+    fireEvent.click(getCells()[40]!, { detail: 1 })
+    const revealedName = getCells()[40]!.getAttribute('aria-label')
+    expect(revealedName).toMatch(/，(空白|数字 \d)$/)
+
+    fireEvent.click(screen.getByRole('link', { name: '排行榜' }))
+    expect(await screen.findByRole('heading', { name: '全服排行榜' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: '游戏' }))
+    expect(getCells()[40]!.getAttribute('aria-label')).toBe(revealedName)
   })
 })

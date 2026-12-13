@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCounter, formatTime } from '../game/format'
+import { formatCounter, formatDateTime, formatTime } from '../game/format'
 import { createSeededRng, sampleIndices } from '../game/random'
 
 describe('显示格式化', () => {
@@ -10,6 +10,11 @@ describe('显示格式化', () => {
     expect(formatTime(1234)).toBe('999')
     expect(formatTime(-5)).toBe('000')
     expect(formatTime(12.9)).toBe('012')
+  })
+
+  it('完成时间格式化为本地可读时间，非法值回退', () => {
+    expect(formatDateTime('2026-01-01T00:00:00.000Z')).toMatch(/2026/)
+    expect(formatDateTime('not-a-date')).toBe('--')
   })
 
   it('剩余雷数支持负数', () => {

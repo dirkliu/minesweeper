@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import type { RecordSaveState } from '../hooks/useRecordSave'
 import { DIFFICULTY_LABELS } from '../game/config'
 import { formatTime } from '../game/format'
 import type { Difficulty, GameState } from '../game/types'
@@ -11,6 +12,12 @@ interface ResultOverlayProps {
   isNewRecord: boolean
   onRestart: () => void
   onDismiss: () => void
+  recordSave?: {
+    state: RecordSaveState
+    errorMessage: string | null
+    onRetry: () => void
+    onLogin: () => void
+  }
 }
 
 export function ResultOverlay({
@@ -20,6 +27,7 @@ export function ResultOverlay({
   isNewRecord,
   onRestart,
   onDismiss,
+  recordSave,
 }: ResultOverlayProps) {
   const won = state.status === 'won'
   const wrongFlags = state.cells.filter(
@@ -89,6 +97,32 @@ export function ResultOverlay({
             {bestTime === undefined ? null : <span className="result-stat-unit">秒</span>}
           </div>
         </div>
+
+        {won && recordSave && recordSave.state !== 'idle' ? (
+          <div className={`save-status save-status--${recordSave.state}`} role="status">
+            {recordSave.state === 'saving' ? <span>正在保存成绩…</span> : null}
+            {recordSave.state === 'saved' ? <span>✓ 已保存到历史记录</span> : null}
+            {recordSave.state === 'skipped' ? (
+              <span>本局为游客时获胜，未计入账号记录；下一局将自动保存。</span>
+            ) : null}
+            {recordSave.state === 'guest' ? (
+              <span>
+                登录后可将本次成绩写入历史与排行榜。
+                <button type="button" className="link-button" onClick={recordSave.onLogin}>
+                  去登录
+                </button>
+              </span>
+            ) : null}
+            {recordSave.state === 'error' ? (
+              <span>
+                {recordSave.errorMessage ?? '成绩保存失败'}
+                <button type="button" className="link-button" onClick={recordSave.onRetry}>
+                  重试
+                </button>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="modal-actions">
           <button type="button" className="button button--ghost" onClick={onDismiss}>
